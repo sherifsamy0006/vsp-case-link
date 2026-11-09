@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>VSP Case Monitor</title>
+<!--
+  Notion buttons (⏱ Timer, 📂 Open folder, ⬇️ Get case) link here, with the real
+  request after the # (for example  #timer?case=…&page=…&do=start ). Browsers never
+  send the part after # to the server, so case names do not reach GitHub.
+  On a computer the page jumps straight to VSP Case Monitor on 127.0.0.1.
+  On a phone or tablet it says the button only works on the computer.
+-->
+<style>
+  :root { --bg: #f6f7f9; --card: #fff; --text: #1d1d1f; --muted: #6e6e73; --accent: #0071e3; --line: #e3e3e8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111214; --card: #1c1d20; --text: #f2f2f4; --muted: #a1a1a6; --accent: #4da3ff; --line: #2c2d31; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px;
+         background: var(--bg); color: var(--text);
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+  .card { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--line);
+          border-radius: 18px; padding: 28px 24px; text-align: center; }
+  .icon { font-size: 44px; line-height: 1; margin-bottom: 12px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { margin: 6px 0; color: var(--muted); }
+  .en { direction: ltr; font-size: 14px; }
+  .case { margin: 14px 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--bg);
+          color: var(--text); font-weight: 600; word-break: break-word; }
+  a { color: var(--accent); }
+  .small { font-size: 13px; margin-top: 18px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="card">
+  <div id="going" hidden>
+    <div class="icon">🖥️</div>
+    <h1>جاري الفتح في VSP Case Monitor…</h1>
+    <p class="en">Opening VSP Case Monitor…</p>
+  </div>
+
+  <div id="phone" hidden>
+    <div class="icon">🖥️</div>
+    <h1>الزرار ده بيشتغل على الكمبيوتر بس</h1>
+    <p>افتح الحالة من Notion على الكمبيوتر اللي عليه VSP Case Monitor واضغط عليه من هناك.</p>
+    <p class="en">This button only works on your computer, where VSP Case Monitor runs.</p>
+    <div class="case" id="caseName" dir="auto" hidden></div>
+    <p class="small"><a id="tryAnyway" href="#">ده كمبيوتر فعلاً؟ افتحه برضه</a></p>
+  </div>
+
+  <div id="bad" hidden>
+    <div class="icon">⚠️</div>
+    <h1>اللينك ده ناقص</h1>
+    <p class="en">This link is incomplete.</p>
+  </div>
+</main>
+<script>
+  (function () {
+    var PORT = 8791;
+    var ACTIONS = { timer: 1, go: 1, fetch: 1 };
+
+    var raw = location.hash.replace(/^#\/?/, "");
+    var q = raw.indexOf("?");
+    var action = (q < 0 ? raw : raw.slice(0, q)).toLowerCase();
+    var query = q < 0 ? "" : raw.slice(q + 1);
+    if (!ACTIONS[action] || !query) {
+      document.getElementById("bad").hidden = false;
+      return;
+    }
+    // The query is passed on exactly as Notion built it.
+    var target = "http://127.0.0.1:" + PORT + "/" + action + "?" + query;
+
+    var ua = navigator.userAgent || "";
+    var mobile = /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua) ||
+                 (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); // iPadOS
+
+    if (!mobile) {
+      document.getElementById("going").hidden = false;
+      location.replace(target);
+      return;
+    }
+
+    document.getElementById("phone").hidden = false;
+    var m = /(?:^|&)case=([^&]*)/.exec(query);
+    if (m) {
+      var name;
+      try { name = decodeURIComponent(m[1].replace(/\+/g, "%2B")); } catch (e) { name = m[1]; }
+      var el = document.getElementById("caseName");
+      el.textContent = name;
+      el.hidden = false;
+    }
+    document.getElementById("tryAnyway").href = target;
+  })();
+</script>
+</body>
+</html>
